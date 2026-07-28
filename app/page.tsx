@@ -7,6 +7,7 @@ type HistoricalEffector = "LSD1_NIH3T3";
 type Effector = K562Effector | HistoricalEffector;
 type Metric = "absolute" | "negative" | "positive";
 type AnalysisMethod = "quantile";
+type ScreenPhase = "establishment" | "maintenance";
 type ScreenMode = "k562-panel" | "nih3t3-lsd1" | "lsd1-comparison";
 type ShrnaRecord = {
   pool: string;
@@ -51,6 +52,7 @@ type ScreenData = {
     hasPValues?: boolean;
     analysisMethod?: string;
     analysisLabel?: string;
+    screenPhase?: ScreenPhase;
     sourceWorkbook?: string;
     sourcePaper?: string;
     cellLine?: string;
@@ -175,6 +177,40 @@ const ANALYSIS_METHODS: Record<
       "Calculated across the five replacement gene-level effector screens; network edges never use raw gene LFC.",
     json: "/reviewer-data/screen-data-quantile.json",
     csv: "/reviewer-data/screen-data-quantile.csv",
+  },
+};
+
+const SCREEN_PHASES: Record<
+  ScreenPhase,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    geneJson: string;
+    geneCsv: string;
+    guideJson: string;
+    guideCsv: string;
+  }
+> = {
+  establishment: {
+    label: "Establishment",
+    shortLabel: "5-effector K562 screen",
+    description:
+      "Dependencies measured while repression is being established by CBX3, DNMT3A, EED, KRAB, or LSD1.",
+    geneJson: "/reviewer-data/screen-data-quantile.json",
+    geneCsv: "/reviewer-data/screen-data-quantile.csv",
+    guideJson: "/reviewer-data/k562-sgrnas.json",
+    guideCsv: "/reviewer-data/k562-sgrnas.csv",
+  },
+  maintenance: {
+    label: "Maintenance",
+    shortLabel: "CBX3 + KRAB K562 screens",
+    description:
+      "Dependencies measured after CBX3- or KRAB-mediated repression has already been established.",
+    geneJson: "/reviewer-data/screen-data-maintenance-quantile.json",
+    geneCsv: "/reviewer-data/screen-data-maintenance-quantile.csv",
+    guideJson: "/reviewer-data/k562-sgrnas-maintenance.json",
+    guideCsv: "/reviewer-data/k562-sgrnas-maintenance.csv",
   },
 };
 
@@ -376,6 +412,8 @@ export default function Home() {
     useState<HistoricalData | null>(null);
   const [k562GuideData, setK562GuideData] =
     useState<K562GuideData | null>(null);
+  const [screenPhase, setScreenPhase] =
+    useState<ScreenPhase>("establishment");
   const [screenMode, setScreenMode] = useState<ScreenMode>("k562-panel");
   const analysisMethod: AnalysisMethod = "quantile";
   const [selectedEffectors, setSelectedEffectors] = useState<Effector[]>([]);
@@ -398,8 +436,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    setK562Data(null);
-    fetch(ANALYSIS_METHODS[analysisMethod].json)
+    fetch(SCREEN_PHASES[screenPhase].geneJson)
       .then((response) => response.json())
       .then((nextData) => {
         if (!cancelled) setK562Data(nextData);
@@ -407,7 +444,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [analysisMethod]);
+  }, [analysisMethod, screenPhase]);
 
   useEffect(() => {
     let cancelled = false;
@@ -423,7 +460,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/reviewer-data/k562-sgrnas.json")
+    fetch(SCREEN_PHASES[screenPhase].guideJson)
       .then((response) => response.json())
       .then((nextData) => {
         if (!cancelled) setK562GuideData(nextData);
@@ -431,7 +468,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [screenPhase]);
 
   const data = useMemo(() => {
     if (screenMode === "k562-panel") return k562Data;
@@ -879,6 +916,26 @@ export default function Home() {
     setMetric("absolute");
   }
 
+  function chooseScreenPhase(phase: ScreenPhase) {
+    if (phase === screenPhase) return;
+    setK562Data(null);
+    setK562GuideData(null);
+    setScreenPhase(phase);
+    setScreenMode("k562-panel");
+    setSelectedEffectors([]);
+    setSelectedGene(null);
+    setQuery("");
+    setSharedOnly(false);
+    setExpandedUniqueEffector(null);
+    setExpandedGuide(null);
+    setCopiedGuide(null);
+    setNetworkTooltip(null);
+    setHighlightedGene(null);
+    setLfcCutoff(0.25);
+    setPValueCutoff(0.05);
+    setMetric("absolute");
+  }
+
   function chooseGene(gene: GeneRecord) {
     setSelectedGene(gene);
     setExpandedUniqueEffector(null);
@@ -925,13 +982,37 @@ export default function Home() {
     return (
       <main className="loading-shell">
         <div className="loading-orbit" />
-        <p>Loading {SCREEN_MODES[screenMode].shortLabel} data…</p>
+        <p>
+          Loading{" "}
+          {screenPhase === "maintenance"
+            ? SCREEN_PHASES.maintenance.shortLabel
+            : SCREEN_MODES[screenMode].shortLabel}{" "}
+          data…
+        </p>
       </main>
     );
   }
 
-  const currentScreen = SCREEN_MODES[screenMode];
-  const currentMethod = ANALYSIS_METHODS[analysisMethod];
+  const currentScreen =
+    screenPhase === "maintenance"
+      ? {
+          label: "K562 maintenance screens",
+          shortLabel: "K562 maintenance",
+          description: SCREEN_PHASES.maintenance.description,
+        }
+      : SCREEN_MODES[screenMode];
+  const currentMethod =
+    screenPhase === "maintenance"
+      ? {
+          ...ANALYSIS_METHODS[analysisMethod],
+          label: "Quantile-normalized maintenance gene LFC",
+          shortLabel: "Maintenance quantile-normalized",
+          description:
+            "Calculated across the CBX3 and KRAB maintenance screens; network edges never use raw gene LFC.",
+          json: SCREEN_PHASES.maintenance.geneJson,
+          csv: SCREEN_PHASES.maintenance.geneCsv,
+        }
+      : ANALYSIS_METHODS[analysisMethod];
   const historicalGeneKey = (
     selectedGene?.historicalGene ??
     selectedGene?.gene ??
@@ -946,6 +1027,7 @@ export default function Home() {
     screenMode === "nih3t3-lsd1"
       ? []
       : k562GuideData?.sgrnasByGene[k562GeneKey] ?? [];
+  const guideEffectors = k562GuideData?.metadata.effectors ?? K562_EFFECTORS;
   const activeK562Effectors = activeEffectors.filter(isK562Effector);
   const sortedSelectedSgrnas = [...selectedSgrnas].sort((a, b) => {
     const aEffector =
@@ -970,7 +1052,7 @@ export default function Home() {
         : "Minimum |raw score|";
   const screenBadge =
     screenMode === "k562-panel"
-      ? currentMethod.label
+      ? `${SCREEN_PHASES[screenPhase].label} · ${currentMethod.label}`
       : screenMode === "nih3t3-lsd1"
         ? "Published NIH-3T3 RNAi screen"
         : `${currentMethod.shortLabel} · K562 vs NIH-3T3`;
@@ -1001,10 +1083,10 @@ export default function Home() {
           {screenMode !== "nih3t3-lsd1" && (
             <>
               <a href={currentMethod.csv} download>
-                K562 genes
+                {SCREEN_PHASES[screenPhase].label} genes
               </a>
-              <a href="/reviewer-data/k562-sgrnas.csv" download>
-                K562 sgRNAs
+              <a href={SCREEN_PHASES[screenPhase].guideCsv} download>
+                {SCREEN_PHASES[screenPhase].label} sgRNAs
               </a>
             </>
           )}
@@ -1039,9 +1121,10 @@ export default function Home() {
         <div className="hero-copy">
           <p>
             Explore coregulator dependencies across five transcriptional
-            effectors in our CRISPR-based K562 screen. As an additional
-            reference, compare the K562 LSD1 results with a published RNAi
-            screen in mouse NIH-3T3 fibroblasts.
+            effectors in our CRISPR-based K562 establishment screen, then
+            switch to dedicated CBX3 and KRAB maintenance networks. As an
+            additional reference, compare the K562 LSD1 results with a
+            published RNAi screen in mouse NIH-3T3 fibroblasts.
           </p>
           <div
             className="cross-screen-callout"
@@ -1080,21 +1163,44 @@ export default function Home() {
             <span>01</span>
             <h2>Screen view</h2>
           </div>
+          <div className="phase-switch" aria-label="Screen phase">
+            {(Object.keys(SCREEN_PHASES) as ScreenPhase[]).map((phase) => (
+              <button
+                key={phase}
+                type="button"
+                className={screenPhase === phase ? "active" : ""}
+                onClick={() => chooseScreenPhase(phase)}
+                aria-pressed={screenPhase === phase}
+              >
+                <strong>{SCREEN_PHASES[phase].label}</strong>
+                <small>{SCREEN_PHASES[phase].shortLabel}</small>
+              </button>
+            ))}
+          </div>
+          <p className="phase-description">
+            {SCREEN_PHASES[screenPhase].description}
+          </p>
           <div className="control-block method-control">
             <label htmlFor="screen-mode">Experiment</label>
-            <select
-              id="screen-mode"
-              value={screenMode}
-              onChange={(event) =>
-                chooseScreenMode(event.target.value as ScreenMode)
-              }
-            >
-              {Object.entries(SCREEN_MODES).map(([value, mode]) => (
-                <option key={value} value={value}>
-                  {mode.label}
-                </option>
-              ))}
-            </select>
+            {screenPhase === "establishment" ? (
+              <select
+                id="screen-mode"
+                value={screenMode}
+                onChange={(event) =>
+                  chooseScreenMode(event.target.value as ScreenMode)
+                }
+              >
+                {Object.entries(SCREEN_MODES).map(([value, mode]) => (
+                  <option key={value} value={value}>
+                    {mode.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="fixed-screen-value" id="screen-mode">
+                CBX3 + KRAB maintenance · K562
+              </div>
+            )}
             <small>{currentScreen.description}</small>
           </div>
           <div className="control-block screen-method-control">
@@ -1883,7 +1989,7 @@ export default function Home() {
                                 </button>
                                 <span>Per-effector scores</span>
                                 <div className="sgrna-score-grid">
-                                  {K562_EFFECTORS.map((effector) => {
+                                  {guideEffectors.map((effector) => {
                                     const guideScore = sgrna.scores[effector];
                                     return (
                                       <div key={effector}>
@@ -2144,17 +2250,18 @@ export default function Home() {
       <section className="about" id="about">
         <div>
           <p className="eyebrow">About the dataset</p>
-          <h2>Two cell models, one cross-screen view of LSD1.</h2>
+          <h2>Establishment, maintenance, and an LSD1 cross-screen reference.</h2>
         </div>
         <div className="about-grid">
           <article>
             <span>01</span>
-            <h3>Screen-specific scores</h3>
+            <h3>Two K562 screen phases</h3>
             <p>
-              K562 edges report quantile-normalized gene-level log2 fold-change
-              with two-sided p-values from the individual effector analyses.
-              Historical NIH-3T3 edges report the published LSD1 gene score.
-              Blue marks negative values; coral marks positive values.
+              The establishment atlas covers five effectors. The maintenance
+              atlas covers CBX3 and KRAB after repression has been established.
+              Gene-level LFC values are quantile-normalized separately within
+              each phase and paired with two-sided p-values. Blue marks negative
+              values; coral marks positive values.
             </p>
           </article>
           <article>
@@ -2171,11 +2278,12 @@ export default function Home() {
             <span>03</span>
             <h3>Guide-level evidence</h3>
             <p>
-              K562 includes 3,709 individual sgRNA combinations with raw LFC
-              and two-sided p-values for every effector. Each combination is
-              linked to its 15-mer CRISPRi and 20-mer CRISPRko guide sequence
-              from the supplied library design. NIH-3T3 includes shRNA LN
-              ratios, pool annotations, and supplied guide sequences.{" "}
+              Each K562 phase includes 3,709 individual sgRNA combinations with
+              raw LFC and two-sided p-values for its screened effectors. The
+              same designs link each combination to its 15-mer CRISPRi and
+              20-mer CRISPRko guide sequence from the supplied library. NIH-3T3
+              includes shRNA LN ratios, pool annotations, and supplied guide
+              sequences.{" "}
               <a href={PAPER_URL} target="_blank" rel="noreferrer">
                 Read the published study ↗
               </a>

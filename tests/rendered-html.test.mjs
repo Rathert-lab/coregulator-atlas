@@ -45,6 +45,12 @@ test("requires the server-side password before serving the atlas or data", async
     new Request("http://localhost/reviewer-data/k562-sgrnas.json"),
   );
   assert.equal(deniedData.status, 401);
+  const deniedMaintenanceData = await fetchWorker(
+    new Request(
+      "http://localhost/reviewer-data/screen-data-maintenance-quantile.json",
+    ),
+  );
+  assert.equal(deniedMaintenanceData.status, 401);
 
   const invalidLogin = await fetchWorker(
     new Request("http://localhost/reviewer-login", {
@@ -103,8 +109,16 @@ test("supports an explicit public-release switch after acceptance", async () => 
   assert.match(await atlas.text(), /Loading(?:\s|<!--.*?-->)+K562 panel/i);
 });
 
-test("ships the replacement quantile and guide-pair datasets", async () => {
-  const [page, worker, publicPlaceholder, geneJson, sgrnaJson] =
+test("ships establishment and maintenance quantile and guide-pair datasets", async () => {
+  const [
+    page,
+    worker,
+    publicPlaceholder,
+    geneJson,
+    sgrnaJson,
+    maintenanceGeneJson,
+    maintenanceSgrnaJson,
+  ] =
     await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../worker/reviewer-auth.ts", import.meta.url), "utf8"),
@@ -120,9 +134,25 @@ test("ships the replacement quantile and guide-pair datasets", async () => {
       new URL("../protected-data/k562-sgrnas.json", import.meta.url),
       "utf8",
     ),
+    readFile(
+      new URL(
+        "../protected-data/screen-data-maintenance-quantile.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+    readFile(
+      new URL(
+        "../protected-data/k562-sgrnas-maintenance.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
     ]);
   const geneData = JSON.parse(geneJson);
   const sgrnaData = JSON.parse(sgrnaJson);
+  const maintenanceGeneData = JSON.parse(maintenanceGeneJson);
+  const maintenanceSgrnaData = JSON.parse(maintenanceSgrnaJson);
 
   assert.equal(geneData.metadata.analysisMethod, "quantile-normalized");
   assert.equal(geneData.metadata.hasPValues, true);
@@ -131,6 +161,21 @@ test("ships the replacement quantile and guide-pair datasets", async () => {
   assert.equal(sgrnaData.metadata.sgrnaCount, 3709);
   assert.equal(sgrnaData.metadata.completeGuidePairCount, 3709);
   assert.equal(sgrnaData.metadata.sourceLibraryWorkbook, "library_new.xlsx");
+  assert.equal(maintenanceGeneData.metadata.screenPhase, "maintenance");
+  assert.deepEqual(maintenanceGeneData.metadata.effectors, ["CBX3", "KRAB"]);
+  assert.equal(maintenanceGeneData.metadata.geneCount, 1146);
+  assert.equal(maintenanceGeneData.metadata.scoreCount, 2292);
+  assert.equal(maintenanceSgrnaData.metadata.screenPhase, "maintenance");
+  assert.deepEqual(maintenanceSgrnaData.metadata.effectors, ["CBX3", "KRAB"]);
+  assert.equal(maintenanceSgrnaData.metadata.sgrnaCount, 3709);
+  assert.equal(maintenanceSgrnaData.metadata.completeGuidePairCount, 3709);
+  const cbx3Distribution = maintenanceGeneData.genes
+    .map((record) => record.scores.CBX3)
+    .sort((a, b) => a - b);
+  const krabDistribution = maintenanceGeneData.genes
+    .map((record) => record.scores.KRAB)
+    .sort((a, b) => a - b);
+  assert.deepEqual(cbx3Distribution, krabDistribution);
   assert.match(publicPlaceholder, /Reviewer authentication required/);
   assert.doesNotMatch(publicPlaceholder, /completeGuidePairCount/);
   assert.match(page, /CRISPRi guide/);
@@ -138,6 +183,10 @@ test("ships the replacement quantile and guide-pair datasets", async () => {
   assert.match(page, /two-sided p-values/i);
   assert.match(page, /Reset explorer/);
   assert.match(page, /Genes in network/);
+  assert.match(page, /Establishment/);
+  assert.match(page, /Maintenance/);
+  assert.match(page, /screen-data-maintenance-quantile\.json/);
+  assert.match(page, /k562-sgrnas-maintenance\.json/);
   assert.match(page, /visibleTopHits\.map/);
   assert.match(worker, /REVIEWER_PASSWORD/);
   assert.doesNotMatch(page, /["']test-password["']/);

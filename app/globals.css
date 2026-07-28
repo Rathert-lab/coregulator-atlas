@@ -284,6 +284,68 @@ select:focus-visible,
   text-transform: uppercase;
 }
 
+.phase-switch {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.phase-switch button {
+  background: rgba(255, 255, 255, 0.025);
+  border: 0;
+  color: rgba(255, 255, 255, 0.54);
+  cursor: pointer;
+  min-width: 0;
+  padding: 13px 10px;
+  text-align: left;
+}
+
+.phase-switch button + button {
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.phase-switch button:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.phase-switch button.active {
+  background: var(--coral);
+  color: #fff;
+}
+
+.phase-switch strong,
+.phase-switch small {
+  display: block;
+}
+
+.phase-switch strong {
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.phase-switch small {
+  font-family: var(--font-geist-mono);
+  font-size: 7px;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+
+.phase-description {
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 8px;
+  line-height: 1.55;
+  margin: 9px 0 18px;
+}
+
+.fixed-screen-value {
+  background: var(--night-soft);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #eef1ed;
+  font-size: 11px;
+  padding: 11px;
+}
+
 .effector-button {
   align-items: center;
   background: transparent;

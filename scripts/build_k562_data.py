@@ -30,6 +30,15 @@ SGRNA_FILES = {
     "LSD1": "LSD1_sgRNA.xlsx",
 }
 LIBRARY_FILE = "library_new.xlsx"
+MAINTENANCE_EFFECTORS = ("CBX3", "KRAB")
+MAINTENANCE_GENE_FILES = {
+    "CBX3": "CBX3off_gene.xlsx",
+    "KRAB": "KRABoff_gene.xlsx",
+}
+MAINTENANCE_SGRNA_FILES = {
+    "CBX3": "CBX3off_sgRNA.csv",
+    "KRAB": "KRABoff_sgRNA.csv",
+}
 
 
 def finite_number(value):
@@ -191,25 +200,32 @@ def format_number(value):
     return f"{value:.12g}"
 
 
-def write_gene_outputs(output_dir, genes, metadata):
-    json_path = output_dir / "screen-data-quantile.json"
-    csv_path = output_dir / "screen-data-quantile.csv"
-    fallback_json_path = output_dir / "screen-data.json"
-    fallback_csv_path = output_dir / "screen-data.csv"
+def write_gene_outputs(
+    output_dir,
+    genes,
+    metadata,
+    effectors,
+    json_name="screen-data-quantile.json",
+    csv_name="screen-data-quantile.csv",
+    fallback_names=True,
+):
+    json_path = output_dir / json_name
+    csv_path = output_dir / csv_name
     payload = {"metadata": metadata, "genes": genes}
     json_text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
     json_path.write_text(json_text, encoding="utf-8")
-    fallback_json_path.write_text(json_text, encoding="utf-8")
+    if fallback_names:
+        (output_dir / "screen-data.json").write_text(json_text, encoding="utf-8")
 
     headers = ["Gene"]
-    for effector in EFFECTORS:
+    for effector in effectors:
         headers.extend(
             [f"Quantile-normalized LFC {effector}", f"Two-sided p-value {effector}"]
         )
     rows = [headers]
     for record in genes:
         row = [record["gene"]]
-        for effector in EFFECTORS:
+        for effector in effectors:
             row.extend(
                 [
                     format_number(record["scores"][effector]),
@@ -217,14 +233,24 @@ def write_gene_outputs(output_dir, genes, metadata):
                 ]
             )
         rows.append(row)
-    for path in (csv_path, fallback_csv_path):
+    paths = [csv_path]
+    if fallback_names:
+        paths.append(output_dir / "screen-data.csv")
+    for path in paths:
         with path.open("w", encoding="utf-8", newline="") as handle:
             csv.writer(handle).writerows(rows)
 
 
-def write_sgrna_outputs(output_dir, records, metadata):
-    json_path = output_dir / "k562-sgrnas.json"
-    csv_path = output_dir / "k562-sgrnas.csv"
+def write_sgrna_outputs(
+    output_dir,
+    records,
+    metadata,
+    effectors,
+    json_name="k562-sgrnas.json",
+    csv_name="k562-sgrnas.csv",
+):
+    json_path = output_dir / json_name
+    csv_path = output_dir / csv_name
     grouped = defaultdict(list)
     for record in records:
         grouped[record["gene"].upper()].append(record)
@@ -247,7 +273,7 @@ def write_sgrna_outputs(output_dir, records, metadata):
         "15-mer guide sequence",
         "20-mer guide sequence",
     ]
-    for effector in EFFECTORS:
+    for effector in effectors:
         headers.extend([f"Raw LFC {effector}", f"Two-sided p-value {effector}"])
     with csv_path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -261,7 +287,7 @@ def write_sgrna_outputs(output_dir, records, metadata):
                 record["guide15mer"] or "",
                 record["guide20mer"] or "",
             ]
-            for effector in EFFECTORS:
+            for effector in effectors:
                 score = record["scores"][effector]
                 row.extend(
                     [
@@ -346,7 +372,8 @@ def main():
         },
         "summary": score_summary,
     }
-    write_gene_outputs(output_dir, genes, gene_metadata)
+    gene_metadata["screenPhase"] = "establishment"
+    write_gene_outputs(output_dir, genes, gene_metadata, EFFECTORS)
 
     sgrna_tables = {}
     sgrna_sheets = {}
@@ -426,7 +453,198 @@ def main():
             "pValue": "Two-sided sgRNA-level p-value (p_ts) from the corresponding effector file",
         },
     }
-    write_sgrna_outputs(output_dir, sgrna_records, guide_metadata)
+    guide_metadata["screenPhase"] = "establishment"
+    write_sgrna_outputs(output_dir, sgrna_records, guide_metadata, EFFECTORS)
+
+    maintenance_gene_tables = {}
+    maintenance_gene_sheets = {}
+    for effector, filename in MAINTENANCE_GENE_FILES.items():
+        (
+            maintenance_gene_tables[effector],
+            maintenance_gene_sheets[effector],
+        ) = read_gene_file(source_dir / filename)
+    maintenance_gene_sets = {
+        effector: set(table) for effector, table in maintenance_gene_tables.items()
+    }
+    maintenance_common_genes = set.intersection(*maintenance_gene_sets.values())
+    maintenance_union_genes = set.union(*maintenance_gene_sets.values())
+    if len(maintenance_common_genes) != 1146:
+        raise ValueError(
+            "Expected 1,146 shared maintenance genes, "
+            f"found {len(maintenance_common_genes)}"
+        )
+
+    maintenance_gene_keys = sorted(maintenance_common_genes)
+    maintenance_raw_matrix = [
+        [
+            maintenance_gene_tables[effector][gene]["lfc"]
+            for effector in MAINTENANCE_EFFECTORS
+        ]
+        for gene in maintenance_gene_keys
+    ]
+    maintenance_normalized_matrix = quantile_normalize(maintenance_raw_matrix)
+    maintenance_genes = []
+    for row_index, gene_key in enumerate(maintenance_gene_keys):
+        maintenance_genes.append(
+            {
+                "gene": maintenance_gene_tables[MAINTENANCE_EFFECTORS[0]][gene_key][
+                    "gene"
+                ],
+                "scores": {
+                    effector: maintenance_normalized_matrix[row_index][column]
+                    for column, effector in enumerate(MAINTENANCE_EFFECTORS)
+                },
+                "pValues": {
+                    effector: maintenance_gene_tables[effector][gene_key]["pValue"]
+                    for effector in MAINTENANCE_EFFECTORS
+                },
+            }
+        )
+    maintenance_summary = {
+        effector: summary(
+            [record["scores"][effector] for record in maintenance_genes]
+        )
+        for effector in MAINTENANCE_EFFECTORS
+    }
+    maintenance_gene_metadata = {
+        "title": "Transcriptional effector maintenance dependency screen",
+        "analysisMethod": "quantile-normalized",
+        "analysisLabel": "Quantile-normalized maintenance gene LFC",
+        "screenPhase": "maintenance",
+        "sourceWorkbook": "Individual maintenance gene-level screen files",
+        "sourceWorkbooks": [
+            MAINTENANCE_GENE_FILES[effector]
+            for effector in MAINTENANCE_EFFECTORS
+        ],
+        "generatedFromCachedValues": False,
+        "effectors": list(MAINTENANCE_EFFECTORS),
+        "geneCount": len(maintenance_genes),
+        "scoreCount": len(maintenance_genes) * len(MAINTENANCE_EFFECTORS),
+        "hasPValues": True,
+        "pValueField": "Two-sided p-value (p_ts)",
+        "quantileNormalization": (
+            "Each maintenance screen's gene-level log2 fold-change distribution "
+            "was sorted; the mean value at each rank across CBX3 and KRAB was "
+            "assigned back to genes, with tied raw values receiving the mean "
+            "normalized rank."
+        ),
+        "fields": {
+            "scores": "Quantile-normalized maintenance gene-level log2 fold-change (LFC)",
+            "pValues": "Two-sided gene-level p-value (p_ts) from the corresponding maintenance file",
+        },
+        "summary": maintenance_summary,
+    }
+    write_gene_outputs(
+        output_dir,
+        maintenance_genes,
+        maintenance_gene_metadata,
+        MAINTENANCE_EFFECTORS,
+        "screen-data-maintenance-quantile.json",
+        "screen-data-maintenance-quantile.csv",
+        fallback_names=False,
+    )
+
+    maintenance_sgrna_tables = {}
+    maintenance_sgrna_sheets = {}
+    for effector, filename in MAINTENANCE_SGRNA_FILES.items():
+        (
+            maintenance_sgrna_tables[effector],
+            maintenance_sgrna_sheets[effector],
+        ) = read_sgrna_file(source_dir / filename)
+    maintenance_sgrna_sets = {
+        effector: set(table)
+        for effector, table in maintenance_sgrna_tables.items()
+    }
+    maintenance_all_sgrnas = set.union(*maintenance_sgrna_sets.values())
+    maintenance_shared_sgrnas = set.intersection(*maintenance_sgrna_sets.values())
+    maintenance_sgrna_records = []
+    maintenance_gene_conflicts = []
+    for sgrna_key in sorted(maintenance_all_sgrnas):
+        source_rows = [
+            maintenance_sgrna_tables[effector][sgrna_key]
+            for effector in MAINTENANCE_EFFECTORS
+            if sgrna_key in maintenance_sgrna_tables[effector]
+        ]
+        genes_for_id = {row["gene"].upper() for row in source_rows}
+        if len(genes_for_id) != 1:
+            maintenance_gene_conflicts.append((sgrna_key, sorted(genes_for_id)))
+        primary = source_rows[0]
+        pool, position = parse_pool_and_position(primary["id"])
+        guide_15 = guide_15_by_id.get(sgrna_key)
+        guide_20 = guide_20_by_id.get(sgrna_key)
+        maintenance_sgrna_records.append(
+            {
+                "gene": primary["gene"],
+                "id": primary["id"],
+                "pool": pool,
+                "position": position,
+                "guide15mer": guide_15,
+                "guide20mer": guide_20,
+                "guideSequenceStatus": (
+                    "supplied"
+                    if guide_15 and guide_20
+                    else "partially supplied"
+                    if guide_15 or guide_20
+                    else "not supplied"
+                ),
+                "scores": {
+                    effector: {
+                        "lfc": maintenance_sgrna_tables.get(effector, {})
+                        .get(sgrna_key, {})
+                        .get("lfc"),
+                        "pValue": maintenance_sgrna_tables.get(effector, {})
+                        .get(sgrna_key, {})
+                        .get("pValue"),
+                    }
+                    for effector in EFFECTORS
+                },
+            }
+        )
+    if maintenance_gene_conflicts:
+        raise ValueError(
+            f"Maintenance sgRNA-to-gene conflicts: {maintenance_gene_conflicts[:5]}"
+        )
+    maintenance_guide_15_count = sum(
+        bool(record["guide15mer"]) for record in maintenance_sgrna_records
+    )
+    maintenance_guide_20_count = sum(
+        bool(record["guide20mer"]) for record in maintenance_sgrna_records
+    )
+    maintenance_both_guides = sum(
+        bool(record["guide15mer"] and record["guide20mer"])
+        for record in maintenance_sgrna_records
+    )
+    maintenance_guide_metadata = {
+        "sourceWorkbook": "Individual maintenance sgRNA-level screen files",
+        "sourceWorkbooks": [
+            MAINTENANCE_SGRNA_FILES[effector]
+            for effector in MAINTENANCE_EFFECTORS
+        ],
+        "sourceLibraryWorkbook": LIBRARY_FILE,
+        "sourceSheets": maintenance_sgrna_sheets,
+        "screenPhase": "maintenance",
+        "sgrnaCount": len(maintenance_sgrna_records),
+        "sharedAcrossAllEffectors": len(maintenance_shared_sgrnas),
+        "geneCount": len(
+            {record["gene"].upper() for record in maintenance_sgrna_records}
+        ),
+        "guide15merCount": maintenance_guide_15_count,
+        "guide20merCount": maintenance_guide_20_count,
+        "completeGuidePairCount": maintenance_both_guides,
+        "effectors": list(MAINTENANCE_EFFECTORS),
+        "scoreFields": {
+            "lfc": "Raw sgRNA-level log2 fold-change from the corresponding maintenance file",
+            "pValue": "Two-sided sgRNA-level p-value (p_ts) from the corresponding maintenance file",
+        },
+    }
+    write_sgrna_outputs(
+        output_dir,
+        maintenance_sgrna_records,
+        maintenance_guide_metadata,
+        MAINTENANCE_EFFECTORS,
+        "k562-sgrnas-maintenance.json",
+        "k562-sgrnas-maintenance.csv",
+    )
 
     sorted_distributions = [
         sorted(record["scores"][effector] for record in genes)
@@ -485,6 +703,23 @@ def main():
         "matchedCrispriGuides": guide_15_count,
         "matchedCrisprkoGuides": guide_20_count,
         "matchedGuidePairs": both_guides,
+        "maintenance": {
+            "geneRowsByEffector": {
+                effector: len(maintenance_gene_tables[effector])
+                for effector in MAINTENANCE_EFFECTORS
+            },
+            "geneIntersection": len(maintenance_common_genes),
+            "geneUnion": len(maintenance_union_genes),
+            "sgrnaRowsByEffector": {
+                effector: len(maintenance_sgrna_tables[effector])
+                for effector in MAINTENANCE_EFFECTORS
+            },
+            "sgrnaIntersection": len(maintenance_shared_sgrnas),
+            "sgrnaUnion": len(maintenance_all_sgrnas),
+            "matchedCrispriGuides": maintenance_guide_15_count,
+            "matchedCrisprkoGuides": maintenance_guide_20_count,
+            "matchedGuidePairs": maintenance_both_guides,
+        },
     }
     print(json.dumps(report, indent=2))
 
