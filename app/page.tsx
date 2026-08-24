@@ -1672,8 +1672,8 @@ export default function Home() {
                     : highlighted
                       ? 13
                     : denseOverview
-                      ? 2.5 + Math.min(4, selectedStrength * 4)
-                      : 5 + Math.min(8, selectedStrength * 8);
+                      ? 3.5 + Math.min(5.5, selectedStrength * 5.5)
+                      : 6 + Math.min(10, selectedStrength * 10);
                   return (
                     <g
                       key={gene.gene}
