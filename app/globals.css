@@ -53,7 +53,7 @@ select:focus-visible,
   display: flex;
   justify-content: space-between;
   margin: 0 3vw;
-  min-height: 86px;
+  min-height: 68px;
 }
 
 .brand {
@@ -71,11 +71,11 @@ select:focus-visible,
   color: var(--paper);
   display: flex;
   font-family: var(--font-geist-mono);
-  font-size: 12px;
-  height: 42px;
+  font-size: 11px;
+  height: 36px;
   justify-content: center;
   letter-spacing: -0.04em;
-  width: 42px;
+  width: 36px;
 }
 
 .brand strong,
@@ -84,20 +84,20 @@ select:focus-visible,
 }
 
 .brand strong {
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: -0.02em;
 }
 
 .brand small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10px;
   margin-top: 2px;
 }
 
 .site-header nav {
   align-items: center;
   display: flex;
-  gap: 26px;
+  gap: 20px;
 }
 
 .site-header nav form {
@@ -106,7 +106,7 @@ select:focus-visible,
 
 .site-header nav a {
   color: inherit;
-  font-size: 13px;
+  font-size: 11px;
   text-decoration: none;
 }
 
@@ -132,9 +132,9 @@ select:focus-visible,
 .hero {
   align-items: end;
   display: grid;
-  gap: 7vw;
+  gap: 5vw;
   grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.7fr);
-  padding: 74px 5vw 64px;
+  padding: 42px 5vw 38px;
 }
 
 .eyebrow,
@@ -149,7 +149,7 @@ select:focus-visible,
 }
 
 .hero h1 {
-  font-size: clamp(48px, 6.3vw, 104px);
+  font-size: clamp(42px, 5vw, 78px);
   font-weight: 450;
   letter-spacing: -0.067em;
   line-height: 0.91;
@@ -168,9 +168,9 @@ select:focus-visible,
 
 .hero-copy > p {
   color: #3f5155;
-  font-size: 16px;
-  line-height: 1.7;
-  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 16px;
   max-width: 470px;
 }
 
@@ -181,14 +181,14 @@ select:focus-visible,
   display: grid;
   gap: 10px;
   grid-template-columns: auto minmax(88px, 1fr) auto minmax(98px, 1fr);
-  margin-bottom: 24px;
-  padding: 12px 13px;
+  margin-bottom: 16px;
+  padding: 9px 11px;
 }
 
 .cross-screen-callout > span {
   color: #a54c3d;
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
@@ -204,14 +204,14 @@ select:focus-visible,
 
 .cross-screen-callout strong {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .cross-screen-callout small {
   color: var(--muted);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 9px;
   margin-top: 2px;
 }
 
@@ -225,19 +225,19 @@ select:focus-visible,
   display: grid;
   gap: 10px;
   grid-template-columns: repeat(3, 1fr);
-  padding-top: 20px;
+  padding-top: 13px;
 }
 
 .stats span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
 }
 
 .stats strong {
   color: var(--ink);
   display: block;
   font-family: var(--font-geist-mono);
-  font-size: 21px;
+  font-size: 18px;
   font-weight: 500;
   margin-bottom: 3px;
 }
@@ -246,17 +246,17 @@ select:focus-visible,
   background: var(--night);
   color: #eef1ed;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr) 290px;
-  height: 760px;
+  grid-template-columns: 280px minmax(0, 1fr) 350px;
+  height: 1050px;
   min-height: 0;
   overflow: hidden;
 }
 
 .controls-panel,
 .detail-panel {
-  max-height: 760px;
+  max-height: 1050px;
   overflow-y: auto;
-  padding: 28px 22px;
+  padding: 34px 28px;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
   scrollbar-width: thin;
 }
@@ -279,11 +279,11 @@ select:focus-visible,
 .panel-heading span {
   color: rgba(255, 255, 255, 0.4);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .panel-heading h2 {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.08em;
   margin: 0;
@@ -302,7 +302,7 @@ select:focus-visible,
   color: rgba(255, 255, 255, 0.54);
   cursor: pointer;
   min-width: 0;
-  padding: 13px 10px;
+  padding: 16px 12px;
   text-align: left;
 }
 
@@ -325,21 +325,21 @@ select:focus-visible,
 }
 
 .phase-switch strong {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .phase-switch small {
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   margin-top: 4px;
 }
 
 .phase-description {
   color: rgba(255, 255, 255, 0.46);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
   margin: 9px 0 18px;
 }
@@ -348,8 +348,8 @@ select:focus-visible,
   background: var(--night-soft);
   border: 1px solid rgba(255, 255, 255, 0.13);
   color: #eef1ed;
-  font-size: 11px;
-  padding: 11px;
+  font-size: 13px;
+  padding: 13px;
 }
 
 .effector-button {
@@ -362,7 +362,7 @@ select:focus-visible,
   display: grid;
   gap: 11px;
   grid-template-columns: 12px 1fr auto;
-  padding: 15px 6px;
+  padding: 18px 7px;
   text-align: left;
   width: 100%;
 }
@@ -388,8 +388,8 @@ select:focus-visible,
 .effector-dot {
   background: var(--effector-color);
   border-radius: 50%;
-  height: 8px;
-  width: 8px;
+  height: 10px;
+  width: 10px;
 }
 
 .overview-dot {
@@ -409,20 +409,20 @@ select:focus-visible,
 }
 
 .effector-button strong {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 520;
 }
 
 .effector-button small {
   color: rgba(255, 255, 255, 0.48);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 3px;
 }
 
 .effector-button b {
   color: rgba(255, 255, 255, 0.42);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
 }
 
@@ -439,7 +439,7 @@ select:focus-visible,
 .control-help {
   color: rgba(255, 255, 255, 0.42);
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   margin-top: 8px;
 }
@@ -456,7 +456,7 @@ select:focus-visible,
 .control-block label {
   color: rgba(255, 255, 255, 0.52);
   display: flex;
-  font-size: 10px;
+  font-size: 11px;
   justify-content: space-between;
   letter-spacing: 0.08em;
   margin-bottom: 9px;
@@ -474,8 +474,8 @@ select:focus-visible,
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: 0;
   color: #eef1ed;
-  font-size: 11px;
-  padding: 11px;
+  font-size: 13px;
+  padding: 13px;
   width: 100%;
 }
 
@@ -500,7 +500,7 @@ select:focus-visible,
 .effector-selection-help {
   color: rgba(255, 255, 255, 0.4);
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.45;
   margin: 9px 0 10px;
 }
@@ -508,11 +508,11 @@ select:focus-visible,
 .filter-divider span {
   color: rgba(255, 255, 255, 0.35);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .filter-divider strong {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -523,7 +523,7 @@ select:focus-visible,
   color: rgba(255, 255, 255, 0.64);
   display: inline-block;
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   margin-bottom: 9px;
   padding: 5px 7px;
@@ -570,13 +570,13 @@ select:focus-visible,
 }
 
 .checkbox-control strong {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 520;
 }
 
 .checkbox-control small {
   color: rgba(255, 255, 255, 0.38);
-  font-size: 10px;
+  font-size: 11px;
   margin-top: 3px;
 }
 
@@ -589,7 +589,7 @@ select:focus-visible,
 
 .filter-readout span {
   color: rgba(255, 255, 255, 0.34);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.3;
   text-transform: uppercase;
 }
@@ -598,13 +598,13 @@ select:focus-visible,
   color: #fff;
   display: block;
   font-family: var(--font-geist-mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
   margin-bottom: 3px;
 }
 
 .network-panel {
-  height: 760px;
+  height: 1050px;
   min-width: 0;
   overflow: hidden;
 }
@@ -614,12 +614,12 @@ select:focus-visible,
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   justify-content: space-between;
-  min-height: 118px;
-  padding: 22px 28px;
+  min-height: 150px;
+  padding: 28px 34px;
 }
 
 .network-toolbar h2 {
-  font-size: 28px;
+  font-size: 36px;
   font-weight: 430;
   letter-spacing: -0.04em;
   margin: 2px 0 0;
@@ -627,7 +627,7 @@ select:focus-visible,
 
 .scale-note {
   color: rgba(255, 255, 255, 0.42);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.45;
   margin: 7px 0 0;
   max-width: 560px;
@@ -641,7 +641,7 @@ select:focus-visible,
 .network-subtitle {
   color: rgba(255, 255, 255, 0.38);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 12px;
   margin: 7px 0 0;
 }
 
@@ -681,8 +681,8 @@ select:focus-visible,
   color: rgba(255, 255, 255, 0.72);
   cursor: pointer;
   font-family: var(--font-geist-mono);
-  font-size: 10px;
-  padding: 10px 11px;
+  font-size: 11px;
+  padding: 11px 12px;
 }
 
 .network-actions button:hover:not(:disabled) {
@@ -699,7 +699,7 @@ select:focus-visible,
 .search-box label {
   color: rgba(255, 255, 255, 0.45);
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   margin-bottom: 7px;
   text-transform: uppercase;
@@ -715,7 +715,7 @@ select:focus-visible,
   border-right: 0;
   color: #fff;
   font-family: var(--font-geist-mono);
-  font-size: 11px;
+  font-size: 13px;
   min-width: 180px;
   padding: 10px 12px;
 }
@@ -736,7 +736,7 @@ select:focus-visible,
 
 .network-canvas svg {
   display: block;
-  height: 550px;
+  height: 820px;
   margin: 0 auto;
   max-width: 100%;
   width: 100%;
@@ -775,6 +775,17 @@ select:focus-visible,
 .effector-node,
 .unique-aggregate-node {
   cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gene-node {
+  transform: scale(1.12);
+}
+
+.effector-node,
+.unique-aggregate-node {
+  transform: scale(1.08);
 }
 
 .unique-aggregate-node > line {
@@ -798,13 +809,13 @@ select:focus-visible,
 .unique-aggregate-node text {
   fill: rgba(255, 255, 255, 0.72);
   font-family: var(--font-geist-mono);
-  font-size: 8.5px;
+  font-size: 10px;
   pointer-events: none;
 }
 
 .unique-aggregate-node .unique-count {
   fill: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -836,19 +847,19 @@ select:focus-visible,
 .gene-node text {
   fill: rgba(255, 255, 255, 0.68);
   font-family: var(--font-geist-mono);
-  font-size: 8px;
+  font-size: 9.5px;
   pointer-events: none;
 }
 
 .gene-node .focused-label {
   fill: #fff;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
 }
 
 .gene-node .highlighted-label {
   fill: #fff;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -864,7 +875,7 @@ select:focus-visible,
 .effector-node text {
   fill: var(--ink);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   pointer-events: none;
 }
@@ -885,13 +896,13 @@ select:focus-visible,
 }
 
 .network-tooltip .tooltip-title {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .network-tooltip .tooltip-detail {
   fill: #52676d;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .legend {
@@ -899,7 +910,7 @@ select:focus-visible,
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.58);
   display: flex;
-  font-size: 10px;
+  font-size: 11px;
   gap: 18px;
   letter-spacing: 0.04em;
   min-height: 48px;
@@ -930,7 +941,7 @@ select:focus-visible,
 
 .legend small {
   color: rgba(255, 255, 255, 0.52);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
   text-transform: none;
 }
@@ -946,7 +957,7 @@ select:focus-visible,
 }
 
 .gene-title h2 {
-  font-size: 36px;
+  font-size: 46px;
   font-weight: 430;
   letter-spacing: -0.05em;
   margin: 0 0 12px;
@@ -958,7 +969,7 @@ select:focus-visible,
   border: 0;
   color: rgba(255, 255, 255, 0.62);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   padding: 0;
   text-decoration: none;
 }
@@ -1042,13 +1053,13 @@ select:focus-visible,
 }
 
 .score-meta strong {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 
 .score-meta b {
   font-family: var(--font-geist-mono);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -1085,7 +1096,7 @@ select:focus-visible,
 .score-row small {
   color: rgba(255, 255, 255, 0.34);
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .back-button {
@@ -1288,7 +1299,7 @@ select:focus-visible,
 }
 
 .hit-context h3 {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 450;
   letter-spacing: -0.04em;
   margin: 0 0 7px;
@@ -1296,7 +1307,7 @@ select:focus-visible,
 
 .hit-context p {
   color: rgba(255, 255, 255, 0.44);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.55;
   margin: 0;
 }
@@ -1307,7 +1318,7 @@ select:focus-visible,
   color: rgba(255, 255, 255, 0.5);
   display: grid;
   font-family: var(--font-geist-mono);
-  font-size: 9px;
+  font-size: 10px;
   gap: 6px;
   grid-template-columns: 20px minmax(0, 1fr) 48px 48px 40px;
   letter-spacing: 0.07em;
@@ -1324,7 +1335,7 @@ select:focus-visible,
 .hit-list {
   list-style: none;
   margin: 0;
-  max-height: 680px;
+  max-height: 920px;
   overflow-y: auto;
   padding: 0;
   scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
@@ -1366,7 +1377,7 @@ select:focus-visible,
   display: grid;
   gap: 6px;
   grid-template-columns: 20px minmax(0, 1fr) 48px 48px;
-  padding: 12px 2px;
+  padding: 14px 2px;
   text-align: left;
   flex: 1 1 auto;
   width: auto;
@@ -1379,11 +1390,11 @@ select:focus-visible,
 .hit-list span {
   color: rgba(255, 255, 255, 0.28);
   font-family: var(--font-geist-mono);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .hit-list strong {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 530;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1392,13 +1403,13 @@ select:focus-visible,
 
 .hit-list small {
   color: rgba(255, 255, 255, 0.35);
-  font-size: 10px;
+  font-size: 11px;
   text-align: right;
 }
 
 .hit-list b {
   font-family: var(--font-geist-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   text-align: right;
 }
@@ -1414,12 +1425,12 @@ select:focus-visible,
   display: grid;
   gap: 8vw;
   grid-template-columns: 0.75fr 1.4fr;
-  padding: 100px 6vw 110px;
+  padding: 56px 5vw 62px;
 }
 
 .about > div > h2 {
   font-family: Georgia, serif;
-  font-size: clamp(38px, 5vw, 70px);
+  font-size: clamp(30px, 4vw, 54px);
   font-weight: 400;
   letter-spacing: -0.045em;
   line-height: 1;
@@ -1452,13 +1463,13 @@ select:focus-visible,
 }
 
 .about-grid h3 {
-  font-size: 14px;
-  margin: 30px 0 11px;
+  font-size: 13px;
+  margin: 20px 0 9px;
 }
 
 .about-grid p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.65;
   margin: 0;
 }
@@ -1472,12 +1483,12 @@ select:focus-visible,
   display: grid;
   gap: 8vw;
   grid-template-columns: 0.75fr 1.4fr;
-  padding: 64px 6vw 72px;
+  padding: 40px 5vw 46px;
 }
 
 .impressum h2 {
   font-family: Georgia, serif;
-  font-size: clamp(34px, 4vw, 58px);
+  font-size: clamp(28px, 3.5vw, 46px);
   font-weight: 400;
   letter-spacing: -0.045em;
   margin: 0;
@@ -1523,7 +1534,7 @@ footer {
   display: grid;
   font-size: 10px;
   grid-template-columns: 1fr 1fr 1fr;
-  padding: 28px 4vw;
+  padding: 20px 4vw;
 }
 
 footer span {
@@ -1667,7 +1678,7 @@ footer a {
 
 @media (max-width: 1100px) {
   .workspace {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     height: auto;
     overflow: visible;
   }
@@ -1711,7 +1722,7 @@ footer a {
 
   .hero {
     display: block;
-    padding: 56px 22px 48px;
+    padding: 38px 22px 34px;
   }
 
   .hero-copy {
@@ -1772,7 +1783,7 @@ footer a {
   }
 
   .network-canvas svg {
-    height: 500px;
+    height: 620px;
     min-width: 700px;
   }
 
@@ -1791,12 +1802,12 @@ footer a {
 
   .about {
     display: block;
-    padding: 72px 24px;
+    padding: 44px 24px;
   }
 
   .impressum {
     display: block;
-    padding: 56px 24px 64px;
+    padding: 40px 24px 46px;
   }
 
   .impressum-grid {
