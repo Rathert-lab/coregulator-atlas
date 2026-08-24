@@ -745,18 +745,39 @@ export default function Home() {
         };
         const distance =
           Math.hypot(awayFromCenter.x, awayFromCenter.y) || 1;
-        const aggregatePoint = {
+        const radialCandidate = {
           x: clamp(
-            effectorPoint.x + (awayFromCenter.x / distance) * 108,
-            36,
-            864,
+            effectorPoint.x + (awayFromCenter.x / distance) * 144,
+            42,
+            858,
           ),
           y: clamp(
-            effectorPoint.y + (awayFromCenter.y / distance) * 108,
-            36,
-            564,
+            effectorPoint.y + (awayFromCenter.y / distance) * 144,
+            42,
+            558,
           ),
         };
+        const clippedDistance = Math.hypot(
+          radialCandidate.x - effectorPoint.x,
+          radialCandidate.y - effectorPoint.y,
+        );
+        const aggregatePoint =
+          clippedDistance < 110
+            ? {
+                x: clamp(
+                  radialCandidate.x +
+                    (-awayFromCenter.y / distance) * 120,
+                  42,
+                  858,
+                ),
+                y: clamp(
+                  radialCandidate.y +
+                    (awayFromCenter.x / distance) * 120,
+                  42,
+                  558,
+                ),
+              }
+            : radialCandidate;
         const expanded = expandedUniqueEffector === effector;
         aggregateNodes.push({
           effector,
@@ -1300,6 +1321,12 @@ export default function Home() {
                 </option>
               ))}
             </select>
+            <small className="control-help">
+              Sets which genes enter the Top N view and the order of the gene
+              table: strongest absolute, most negative, or most positive LFC.
+              This is not biological clustering; node positions may shift when
+              the displayed ranked genes change.
+            </small>
           </div>
 
           <div className="control-block">
@@ -1829,7 +1856,11 @@ export default function Home() {
               <span>
                 <i className="positive" /> Positive score
               </span>
-              <small>Edge weight reflects absolute score strength</small>
+              <small>
+                Edge width and opacity reflect each absolute score · Gene-node
+                size reflects its strongest absolute score across the selected
+                effectors
+              </small>
             </div>
           </div>
         </section>
@@ -2214,6 +2245,13 @@ export default function Home() {
                   below. Hover or focus a row to locate it in the graph.
                 </p>
               </div>
+              <div className="hit-list-header" role="row">
+                <span role="columnheader">#</span>
+                <span role="columnheader">Gene</span>
+                <span role="columnheader">Score</span>
+                <span role="columnheader">Effector</span>
+                <span role="columnheader">DepMap</span>
+              </div>
               <ol className="hit-list">
                 {visibleTopHits.map((gene, index) => {
                   const effector =
@@ -2231,7 +2269,6 @@ export default function Home() {
                         <button onClick={() => chooseGene(gene)}>
                           <span>{String(index + 1).padStart(2, "0")}</span>
                           <strong>{gene.gene}</strong>
-                          <small>{effectorLabel(effector, screenMode)}</small>
                           <b
                             style={{
                               color: scoreColor(gene.scores[effector]!),
@@ -2239,6 +2276,7 @@ export default function Home() {
                           >
                             {formatScore(gene.scores[effector]!)}
                           </b>
+                          <small>{effectorLabel(effector, screenMode)}</small>
                         </button>
                         {screenMode !== "nih3t3-lsd1" && (
                           <button

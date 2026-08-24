@@ -217,6 +217,12 @@ test("ships establishment and maintenance quantile and guide-pair datasets", asy
   assert.match(page, /page accesses/);
   assert.match(page, /reviewer-access-count/);
   assert.match(page, /Genes in network/);
+  assert.match(page, /Sets which genes enter the Top N view/);
+  assert.match(page, /Gene-node\s*\n\s*size reflects its strongest absolute score/);
+  assert.match(page, /role="columnheader">Gene/);
+  assert.match(page, /role="columnheader">Score/);
+  assert.match(page, /role="columnheader">Effector/);
+  assert.match(page, /role="columnheader">DepMap/);
   assert.match(page, /Establishment/);
   assert.match(page, /Maintenance/);
   assert.match(page, /screen-data-maintenance-quantile\.json/);
