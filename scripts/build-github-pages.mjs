@@ -15,7 +15,7 @@ if (!password) {
 }
 
 const passwordHash = createHash("sha256").update(password).digest("hex");
-const reviewerUrl = "https://rathert-lab.github.io/coregulator-atlas/";
+const reviewerUrl = "https://rathert-lab.github.io/coregulator-atlas-reviewer/";
 const workerUrl = pathToFileURL(serverEntry);
 workerUrl.searchParams.set("github-pages", `${Date.now()}`);
 const { default: worker } = await import(workerUrl.href);

@@ -44,3 +44,4 @@ next-env.d.ts
 /work/
 /source-data/
 /github-pages/
+/.deploy/
