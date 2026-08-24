@@ -176,8 +176,8 @@ const ANALYSIS_METHODS: Record<
     shortLabel: "Quantile-normalized",
     description:
       "Calculated across the five replacement gene-level effector screens; network edges never use raw gene LFC.",
-    json: "/reviewer-data/screen-data-quantile.json",
-    csv: "/reviewer-data/screen-data-quantile.csv",
+    json: "reviewer-data/screen-data-quantile.json",
+    csv: "reviewer-data/screen-data-quantile.csv",
   },
 };
 
@@ -198,20 +198,20 @@ const SCREEN_PHASES: Record<
     shortLabel: "5-effector K562 screen",
     description:
       "Dependencies measured while repression is being established by CBX3, DNMT3A, EED, KRAB, or LSD1.",
-    geneJson: "/reviewer-data/screen-data-quantile.json",
-    geneCsv: "/reviewer-data/screen-data-quantile.csv",
-    guideJson: "/reviewer-data/k562-sgrnas.json",
-    guideCsv: "/reviewer-data/k562-sgrnas.csv",
+    geneJson: "reviewer-data/screen-data-quantile.json",
+    geneCsv: "reviewer-data/screen-data-quantile.csv",
+    guideJson: "reviewer-data/k562-sgrnas.json",
+    guideCsv: "reviewer-data/k562-sgrnas.csv",
   },
   maintenance: {
     label: "Maintenance",
     shortLabel: "CBX3 + KRAB K562 screens",
     description:
       "Dependencies measured after CBX3- or KRAB-mediated repression has already been established.",
-    geneJson: "/reviewer-data/screen-data-maintenance-quantile.json",
-    geneCsv: "/reviewer-data/screen-data-maintenance-quantile.csv",
-    guideJson: "/reviewer-data/k562-sgrnas-maintenance.json",
-    guideCsv: "/reviewer-data/k562-sgrnas-maintenance.csv",
+    geneJson: "reviewer-data/screen-data-maintenance-quantile.json",
+    geneCsv: "reviewer-data/screen-data-maintenance-quantile.csv",
+    guideJson: "reviewer-data/k562-sgrnas-maintenance.json",
+    guideCsv: "reviewer-data/k562-sgrnas-maintenance.csv",
   },
 };
 
@@ -447,7 +447,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/reviewer-data/nih3t3-lsd1.json")
+    fetch("reviewer-data/nih3t3-lsd1.json")
       .then((response) => response.json())
       .then((nextData) => {
         if (!cancelled) setHistoricalData(nextData);
@@ -471,7 +471,7 @@ export default function Home() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/reviewer-access-count", { method: "POST" })
+    fetch("reviewer-access-count", { method: "POST" })
       .then((response) => (response.ok ? response.json() : null))
       .then((result) => {
         if (!cancelled && typeof result?.count === "number") {
@@ -1130,18 +1130,33 @@ export default function Home() {
           )}
           {screenMode !== "k562-panel" && (
             <>
-              <a href="/reviewer-data/nih3t3-lsd1-genes.csv" download>
+              <a href="reviewer-data/nih3t3-lsd1-genes.csv" download>
                 NIH genes
               </a>
-              <a href="/reviewer-data/nih3t3-lsd1-shrnas.csv" download>
+              <a href="reviewer-data/nih3t3-lsd1-shrnas.csv" download>
                 shRNAs
               </a>
             </>
           )}
           <a href="#about">About data</a>
           <a href="#impressum">Impressum</a>
-          <form action="/reviewer-logout" method="post">
-            <button type="submit" className="lock-reviewer-button">
+          <form action="reviewer-logout" method="post">
+            <button
+              type="submit"
+              className="lock-reviewer-button"
+              onClick={(event) => {
+                if (
+                  typeof window !== "undefined" &&
+                  window.location.hostname.endsWith("github.io")
+                ) {
+                  event.preventDefault();
+                  window.sessionStorage.removeItem(
+                    "coregulator-atlas-reviewer-access",
+                  );
+                  window.location.reload();
+                }
+              }}
+            >
               Lock
             </button>
           </form>
