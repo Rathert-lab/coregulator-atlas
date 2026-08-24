@@ -9,7 +9,7 @@ type Metric = "absolute" | "negative" | "positive";
 type AnalysisMethod = "quantile";
 type ScreenPhase = "establishment" | "maintenance";
 type ScreenMode = "k562-panel" | "nih3t3-lsd1" | "lsd1-comparison";
-type NodeLimit = 100 | 250 | 500 | "all";
+type NodeLimit = 100 | 200 | 500 | "all";
 type ShrnaRecord = {
   pool: string;
   poolCategory: "library" | "positive control" | "negative control";
@@ -128,7 +128,7 @@ const K562_EFFECTORS: K562Effector[] = [
   "KRAB",
   "LSD1",
 ];
-const NODE_LIMIT_OPTIONS: NodeLimit[] = [100, 250, 500, "all"];
+const NODE_LIMIT_OPTIONS: NodeLimit[] = [100, 200, 500, "all"];
 
 const METRIC_LABELS: Record<Metric, string> = {
   absolute: "Strongest absolute",
@@ -1436,7 +1436,7 @@ export default function Home() {
               )}
               {!selectedGene && !selectedEffector && !sharedOnly && (
                 <p className="scale-note">
-                  Choose Top 100, 250, 500, or All screened genes. Click a
+                  Choose Top 100, 200, 500, or All screened genes. Click a
                   Unique hits node to expand effector-specific genes.
                 </p>
               )}
