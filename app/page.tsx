@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type K562Effector = "CBX3" | "Dnmt3a" | "EED" | "KRAB" | "LSD1";
 type HistoricalEffector = "LSD1_NIH3T3";
@@ -9,6 +9,7 @@ type Metric = "absolute" | "negative" | "positive";
 type AnalysisMethod = "quantile";
 type ScreenPhase = "establishment" | "maintenance";
 type ScreenMode = "k562-panel" | "nih3t3-lsd1" | "lsd1-comparison";
+type NodeLimit = 100 | 250 | 500 | "all";
 type ShrnaRecord = {
   pool: string;
   poolCategory: "library" | "positive control" | "negative control";
@@ -127,7 +128,7 @@ const K562_EFFECTORS: K562Effector[] = [
   "KRAB",
   "LSD1",
 ];
-const SINGLE_EFFECTOR_NODE_LIMIT = 80;
+const NODE_LIMIT_OPTIONS: NodeLimit[] = [100, 250, 500, "all"];
 
 const METRIC_LABELS: Record<Metric, string> = {
   absolute: "Strongest absolute",
@@ -362,10 +363,6 @@ function formatScore(value: number) {
   return `${value > 0 ? "+" : ""}${value.toFixed(3)}`;
 }
 
-function formatPValue(value: number) {
-  return value < 0.001 ? value.toExponential(2) : value.toFixed(3);
-}
-
 function scoreColor(value: number) {
   return value < 0 ? "#75bfff" : "#ff8a72";
 }
@@ -420,7 +417,9 @@ export default function Home() {
   const [selectedGene, setSelectedGene] = useState<GeneRecord | null>(null);
   const [metric, setMetric] = useState<Metric>("absolute");
   const [lfcCutoff, setLfcCutoff] = useState(0.25);
-  const [pValueCutoff, setPValueCutoff] = useState(0.05);
+  const [nodeLimit, setNodeLimit] = useState<NodeLimit>(500);
+  const [networkZoom, setNetworkZoom] = useState(1);
+  const [accessCount, setAccessCount] = useState<number | null>(null);
   const [sharedOnly, setSharedOnly] = useState(false);
   const [expandedUniqueEffector, setExpandedUniqueEffector] =
     useState<Effector | null>(null);
@@ -470,6 +469,21 @@ export default function Home() {
     };
   }, [screenPhase]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/reviewer-access-count", { method: "POST" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (!cancelled && typeof result?.count === "number") {
+          setAccessCount(result.count);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const data = useMemo(() => {
     if (screenMode === "k562-panel") return k562Data;
     if (screenMode === "nih3t3-lsd1") return historicalData;
@@ -508,19 +522,20 @@ export default function Home() {
     ) / 10;
   }, [data]);
 
-  const passesPairFilters = (gene: GeneRecord, effector: Effector) => {
-    const score = gene.scores[effector];
-    if (score === undefined || Math.abs(score) < lfcCutoff) return false;
-    if (!data?.metadata.hasPValues) return true;
-    const pValue = gene.pValues?.[effector];
-    return pValue === undefined
-      ? effector === "LSD1_NIH3T3"
-      : pValue <= pValueCutoff;
-  };
+  const passesPairFilters = useCallback(
+    (gene: GeneRecord, effector: Effector) => {
+      const score = gene.scores[effector];
+      return score !== undefined && Math.abs(score) >= lfcCutoff;
+    },
+    [lfcCutoff],
+  );
 
-  const qualifyingEffectorCount = (gene: GeneRecord) =>
-    activeEffectors.filter((effector) => passesPairFilters(gene, effector))
-      .length;
+  const qualifyingEffectorCount = useCallback(
+    (gene: GeneRecord) =>
+      activeEffectors.filter((effector) => passesPairFilters(gene, effector))
+        .length,
+    [activeEffectors, passesPairFilters],
+  );
 
   const filteredGenes = useMemo(() => {
     if (!data) return [];
@@ -534,9 +549,8 @@ export default function Home() {
   }, [
     data,
     selectedEffector,
-    activeEffectors,
-    lfcCutoff,
-    pValueCutoff,
+    qualifyingEffectorCount,
+    passesPairFilters,
     sharedOnly,
   ]);
 
@@ -546,15 +560,17 @@ export default function Home() {
         (total, gene) => total + qualifyingEffectorCount(gene),
         0,
       ) ?? 0,
-    [data, activeEffectors, lfcCutoff, pValueCutoff],
+    [data, qualifyingEffectorCount],
   );
 
   const sharedGeneCount = useMemo(
     () =>
       data?.genes.filter((gene) => qualifyingEffectorCount(gene) >= 2)
         .length ?? 0,
-    [data, activeEffectors, lfcCutoff, pValueCutoff],
+    [data, qualifyingEffectorCount],
   );
+
+  const displayNodeLimit = nodeLimit === "all" ? Number.POSITIVE_INFINITY : nodeLimit;
 
   const topHits = useMemo(() => {
     if (!data) return [];
@@ -618,7 +634,7 @@ export default function Home() {
       const center = { x: 450, y: 300 };
       const hits = sortGenes(filteredGenes, selectedEffector, metric).slice(
         0,
-        SINGLE_EFFECTOR_NODE_LIMIT,
+        displayNodeLimit,
       );
       const genes = hits.map((gene, index) => {
         const angle = index * 2.399963 - Math.PI / 2;
@@ -660,6 +676,7 @@ export default function Home() {
     );
     const orderedSharedGenes = topHits
       .filter((gene) => sharedGeneNames.has(gene.gene))
+      .slice(0, displayNodeLimit)
       .map(
         (gene) =>
           sharedGenes.find((entry) => entry.gene.gene === gene.gene)!,
@@ -748,7 +765,7 @@ export default function Home() {
           ...aggregatePoint,
         });
         if (!expanded) continue;
-        const visibleUniqueGenes = uniqueGenes;
+        const visibleUniqueGenes = uniqueGenes.slice(0, displayNodeLimit);
         expandedUniqueCount = visibleUniqueGenes.length;
         visibleUniqueGenes.forEach((gene, index) => {
           const angle =
@@ -795,12 +812,11 @@ export default function Home() {
     selectedGene,
     metric,
     filteredGenes,
-    lfcCutoff,
-    pValueCutoff,
+    displayNodeLimit,
     sharedOnly,
-    screenMode,
     topHits,
     expandedUniqueEffector,
+    passesPairFilters,
   ]);
 
   const relativeScoreStrength = (effector: Effector, score: number) => {
@@ -871,7 +887,8 @@ export default function Home() {
     setSelectedGene(null);
     setMetric("absolute");
     setLfcCutoff(0.25);
-    setPValueCutoff(0.05);
+    setNodeLimit(500);
+    setNetworkZoom(1);
     setSharedOnly(false);
     setExpandedUniqueEffector(null);
     setQuery("");
@@ -912,7 +929,7 @@ export default function Home() {
     setNetworkTooltip(null);
     setHighlightedGene(null);
     setLfcCutoff(mode === "k562-panel" ? 0.25 : 0);
-    setPValueCutoff(0.05);
+    setNetworkZoom(1);
     setMetric("absolute");
   }
 
@@ -932,7 +949,7 @@ export default function Home() {
     setNetworkTooltip(null);
     setHighlightedGene(null);
     setLfcCutoff(0.25);
-    setPValueCutoff(0.05);
+    setNetworkZoom(1);
     setMetric("absolute");
   }
 
@@ -1101,6 +1118,7 @@ export default function Home() {
             </>
           )}
           <a href="#about">About data</a>
+          <a href="#impressum">Impressum</a>
           <form action="/reviewer-logout" method="post">
             <button type="submit" className="lock-reviewer-button">
               Lock
@@ -1284,6 +1302,30 @@ export default function Home() {
             </select>
           </div>
 
+          <div className="control-block">
+            <label htmlFor="node-limit">Genes displayed</label>
+            <select
+              id="node-limit"
+              value={nodeLimit}
+              onChange={(event) =>
+                setNodeLimit(
+                  event.target.value === "all"
+                    ? "all"
+                    : (Number(event.target.value) as NodeLimit),
+                )
+              }
+            >
+              {NODE_LIMIT_OPTIONS.map((limit) => (
+                <option key={limit} value={limit}>
+                  {limit === "all" ? "All screened genes" : `Top ${limit}`}
+                </option>
+              ))}
+            </select>
+            <small className="control-help">
+              Ranked by the selected score order after the LFC filter.
+            </small>
+          </div>
+
           <div className="filter-divider">
             <span>03</span>
             <strong>Filter network</strong>
@@ -1302,34 +1344,6 @@ export default function Home() {
               value={lfcCutoff}
               onChange={(event) => setLfcCutoff(Number(event.target.value))}
             />
-          </div>
-
-          <div className="control-block unavailable-control">
-            <label htmlFor="pvalue-cutoff">
-              Maximum two-sided p-value{" "}
-              <span>{pValueCutoff.toFixed(3)}</span>
-            </label>
-            <input
-              id="pvalue-cutoff"
-              type="range"
-              min="0.001"
-              max="0.1"
-              step="0.001"
-              value={pValueCutoff}
-              disabled={!data.metadata.hasPValues}
-              onChange={(event) => setPValueCutoff(Number(event.target.value))}
-            />
-            {!data.metadata.hasPValues && (
-              <small>
-                No p-values are present for the active screen view.
-              </small>
-            )}
-            {screenMode === "lsd1-comparison" && (
-              <small>
-                The p-value cutoff applies to K562; the published NIH-3T3 score
-                has no matched p-value.
-              </small>
-            )}
           </div>
 
           <label
@@ -1404,6 +1418,7 @@ export default function Home() {
                     </>
                   ) : (
                     <>
+                      {network.genes.length.toLocaleString()} of{" "}
                       {network.sharedCount.toLocaleString()} shared genes shown
                       {" · "}
                       {network.aggregateNodes.length.toLocaleString()} unique-hit
@@ -1421,8 +1436,8 @@ export default function Home() {
               )}
               {!selectedGene && !selectedEffector && !sharedOnly && (
                 <p className="scale-note">
-                  All shared genes are shown. Click a Unique hits node to
-                  expand effector-specific genes.
+                  Choose Top 100, 250, 500, or All screened genes. Click a
+                  Unique hits node to expand effector-specific genes.
                 </p>
               )}
               {screenMode === "lsd1-comparison" && (
@@ -1447,6 +1462,35 @@ export default function Home() {
                 <button type="button" onClick={resetExplorer}>
                   Reset explorer
                 </button>
+                <span className="zoom-controls" aria-label="Network zoom">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNetworkZoom((current) => Math.max(0.75, current - 0.25))
+                    }
+                    disabled={networkZoom <= 0.75}
+                    aria-label="Zoom out network"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNetworkZoom(1)}
+                    aria-label="Reset network zoom"
+                  >
+                    {Math.round(networkZoom * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNetworkZoom((current) => Math.min(2.5, current + 0.25))
+                    }
+                    disabled={networkZoom >= 2.5}
+                    aria-label="Zoom in network"
+                  >
+                    +
+                  </button>
+                </span>
               </div>
               <div className="search-box">
                 <label htmlFor="gene-search">Find any gene</label>
@@ -1480,7 +1524,7 @@ export default function Home() {
 
           <div className="network-canvas">
             <svg
-              viewBox="0 0 900 600"
+              viewBox={`${450 - 450 / networkZoom} ${300 - 300 / networkZoom} ${900 / networkZoom} ${600 / networkZoom}`}
               role="img"
               aria-label="Interactive network of effectors and gene dependencies"
             >
@@ -1506,17 +1550,9 @@ export default function Home() {
                   const edgeKey = `edge-${edge.effector}-${edge.gene}`;
                   const x = (edge.from.x + edge.to.x) / 2;
                   const y = (edge.from.y + edge.to.y) / 2;
-                  const edgePValue =
-                    geneMap.get(edge.gene.toUpperCase())?.pValues?.[
-                      edge.effector
-                    ];
                   const edgeDetail = `${scoreType(edge.effector)} ${formatScore(
                     edge.score,
-                  )}${
-                    edgePValue === undefined
-                      ? ""
-                      : ` · p=${formatPValue(edgePValue)}`
-                  }`;
+                  )}`;
                   return (
                     <g key={edgeKey}>
                       <line
@@ -1898,13 +1934,7 @@ export default function Home() {
                       <small>
                         {effector === "LSD1_NIH3T3"
                           ? "Published NIH-3T3 gene score"
-                          : `Quantile-normalized gene LFC · p = ${
-                              selectedGene.pValues?.[effector] === undefined
-                                ? "—"
-                                : formatPValue(
-                                    selectedGene.pValues[effector]!,
-                                  )
-                            }`}
+                          : "Quantile-normalized gene LFC"}
                       </small>
                     </button>
                   );
@@ -1933,8 +1963,6 @@ export default function Home() {
                               );
                         const displayScore =
                           sgrna.scores[displayEffector].lfc ?? 0;
-                        const displayPValue =
-                          sgrna.scores[displayEffector].pValue;
                         const guideKey = `sg:${sgrna.id}`;
                         const guide15Key = `${guideKey}:15`;
                         const guide20Key = `${guideKey}:20`;
@@ -1962,10 +1990,7 @@ export default function Home() {
                                 </small>
                                 <small className="guide-effector-label">
                                   {effectorLabel(displayEffector, screenMode)}{" "}
-                                  raw LFC · p=
-                                  {displayPValue === null
-                                    ? "—"
-                                    : formatPValue(displayPValue)}
+                                  raw LFC
                                 </small>
                               </span>
                               <b style={{ color: scoreColor(displayScore) }}>
@@ -2012,12 +2037,7 @@ export default function Home() {
                                             ? "—"
                                             : formatScore(guideScore.lfc)}
                                         </b>
-                                        <small>
-                                          p ={" "}
-                                          {guideScore.pValue === null
-                                            ? "—"
-                                            : formatPValue(guideScore.pValue)}
-                                        </small>
+                                        <small>Raw LFC</small>
                                       </div>
                                     );
                                   })}
@@ -2260,8 +2280,8 @@ export default function Home() {
               The establishment atlas covers five effectors. The maintenance
               atlas covers CBX3 and KRAB after repression has been established.
               Gene-level LFC values are quantile-normalized separately within
-              each phase and paired with two-sided p-values. Blue marks negative
-              values; coral marks positive values.
+              each phase. The interactive analysis and filters focus on LFC.
+              Blue marks negative values; coral marks positive values.
             </p>
           </article>
           <article>
@@ -2279,11 +2299,10 @@ export default function Home() {
             <h3>Guide-level evidence</h3>
             <p>
               Each K562 phase includes 3,709 individual sgRNA combinations with
-              raw LFC and two-sided p-values for its screened effectors. The
-              same designs link each combination to its 15-mer CRISPRi and
-              20-mer CRISPRko guide sequence from the supplied library. NIH-3T3
-              includes shRNA LN ratios, pool annotations, and supplied guide
-              sequences.{" "}
+              raw LFC values for its screened effectors. The same designs link
+              each combination to its 15-mer CRISPRi and 20-mer CRISPRko guide
+              sequence from the supplied library. NIH-3T3 includes shRNA LN
+              ratios, pool annotations, and supplied guide sequences.{" "}
               <a href={PAPER_URL} target="_blank" rel="noreferrer">
                 Read the published study ↗
               </a>
@@ -2292,10 +2311,54 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="impressum" id="impressum">
+        <div>
+          <p className="eyebrow">Impressum</p>
+          <h2>Site information</h2>
+        </div>
+        <div className="impressum-grid">
+          <div>
+            <strong>Content responsibility</strong>
+            <p>
+              PD Dr. Philipp Rathert<br />
+              Institute of Biochemistry · Department of Molecular Biochemistry<br />
+              University of Stuttgart
+            </p>
+          </div>
+          <div>
+            <strong>Contact</strong>
+            <p>
+              Allmandring 31 · 70569 Stuttgart · Germany<br />
+              Telephone: +49 711 685 64388
+            </p>
+          </div>
+          <div>
+            <strong>Institutional notice</strong>
+            <p>
+              <a
+                href="https://www.uni-stuttgart.de/impressum/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                University of Stuttgart legal notice ↗
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+
       <footer>
         <span>Coregulator Atlas</span>
-        <p>Functional dependency data for exploratory research use.</p>
-        <a href="#top">Return to top ↑</a>
+        <p>
+          Functional dependency data for exploratory research use.
+          {accessCount !== null && (
+            <small>{accessCount.toLocaleString()} page accesses</small>
+          )}
+        </p>
+        <span className="footer-links">
+          <a href="#impressum">Impressum</a>
+          <a href="#top">Return to top ↑</a>
+        </span>
       </footer>
 
       {externalTarget && (

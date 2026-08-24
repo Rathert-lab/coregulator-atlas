@@ -24,6 +24,45 @@ interface ExecutionContext {
   passThroughOnException(): void;
 }
 
+async function serveAccessCount(request: Request, env: Env) {
+  const url = new URL(request.url);
+  if (url.pathname !== "/reviewer-access-count") return null;
+  if (request.method !== "POST" && request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS page_metrics (
+      key TEXT PRIMARY KEY NOT NULL,
+      total_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    )`,
+  ).run();
+
+  if (request.method === "POST") {
+    const result = await env.DB.prepare(
+      `INSERT INTO page_metrics (key, total_count, updated_at)
+       VALUES ('atlas-page-accesses', 1, datetime('now'))
+       ON CONFLICT(key) DO UPDATE SET
+         total_count = total_count + 1,
+         updated_at = datetime('now')
+       RETURNING total_count`,
+    ).first<{ total_count: number }>();
+    return Response.json(
+      { count: result?.total_count ?? 1 },
+      { headers: { "cache-control": "private, no-store" } },
+    );
+  }
+
+  const result = await env.DB.prepare(
+    "SELECT total_count FROM page_metrics WHERE key = 'atlas-page-accesses'",
+  ).first<{ total_count: number }>();
+  return Response.json(
+    { count: result?.total_count ?? 0 },
+    { headers: { "cache-control": "private, no-store" } },
+  );
+}
+
 // Image security config. SVG sources with .svg extension auto-skip the
 // optimization endpoint on the client side (served directly, no proxy).
 // To route SVGs through the optimizer (with security headers), set
@@ -35,6 +74,8 @@ const worker = {
     const url = new URL(request.url);
     const accessResponse = await enforceReviewerAccess(request, env);
     if (accessResponse) return accessResponse;
+    const accessCountResponse = await serveAccessCount(request, env);
+    if (accessCountResponse) return accessCountResponse;
     const protectedDataResponse = serveProtectedData(request);
     if (protectedDataResponse) return protectedDataResponse;
 

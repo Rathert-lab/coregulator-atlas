@@ -109,6 +109,35 @@ test("supports an explicit public-release switch after acceptance", async () => 
   assert.match(await atlas.text(), /Loading(?:\s|<!--.*?-->)+K562 panel/i);
 });
 
+test("persists and reports authenticated page accesses", async () => {
+  let totalCount = 40;
+  const DB = {
+    prepare(sql) {
+      return {
+        async run() {
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("INSERT INTO page_metrics")) totalCount += 1;
+          return { total_count: totalCount };
+        },
+      };
+    },
+  };
+  const counted = await fetchWorker(
+    new Request("http://localhost/reviewer-access-count", { method: "POST" }),
+    { PUBLIC_RELEASE: "true", DB },
+  );
+  assert.equal(counted.status, 200);
+  assert.deepEqual(await counted.json(), { count: 41 });
+
+  const reported = await fetchWorker(
+    new Request("http://localhost/reviewer-access-count"),
+    { PUBLIC_RELEASE: "true", DB },
+  );
+  assert.deepEqual(await reported.json(), { count: 41 });
+});
+
 test("ships establishment and maintenance quantile and guide-pair datasets", async () => {
   const [
     page,
@@ -180,8 +209,13 @@ test("ships establishment and maintenance quantile and guide-pair datasets", asy
   assert.doesNotMatch(publicPlaceholder, /completeGuidePairCount/);
   assert.match(page, /CRISPRi guide/);
   assert.match(page, /CRISPRko guide/);
-  assert.match(page, /two-sided p-values/i);
+  assert.doesNotMatch(page, /Maximum two-sided p-value/i);
   assert.match(page, /Reset explorer/);
+  assert.match(page, /All screened genes/);
+  assert.match(page, /Zoom in network/);
+  assert.match(page, /Impressum/);
+  assert.match(page, /page accesses/);
+  assert.match(page, /reviewer-access-count/);
   assert.match(page, /Genes in network/);
   assert.match(page, /Establishment/);
   assert.match(page, /Maintenance/);
