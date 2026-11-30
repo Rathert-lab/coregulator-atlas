@@ -7,7 +7,7 @@ const clientDir = path.join(projectDir, "dist", "client");
 const serverEntry = path.join(projectDir, "dist", "server", "index.js");
 const protectedDataDir = path.join(projectDir, "protected-data");
 const outputDir = path.join(projectDir, "github-pages");
-const reviewerUrl = "https://rathert-lab.github.io/coregulator-atlas-reviewer/";
+const publicUrl = "https://rathert-lab.github.io/coregulator-atlas/";
 const workerUrl = pathToFileURL(serverEntry);
 workerUrl.searchParams.set("github-pages", `${Date.now()}`);
 const { default: worker } = await import(workerUrl.href);
@@ -35,7 +35,7 @@ if (!response.ok) {
 let html = await response.text();
 html = html
   .replaceAll("/assets/", "./assets/")
-  .replaceAll("http://localhost:3000/og.png", `${reviewerUrl}og.png`)
+  .replaceAll("http://localhost:3000/og.png", `${publicUrl}og.png`)
   .replace(
     /C:\/[^)"']*?\/\.vinext\/fonts\/(geist(?:-mono)?-[^/]+)\/([^)"']+\.woff2)/g,
     "./assets/_vinext_fonts/$1/$2",
@@ -59,7 +59,7 @@ await writeFile(path.join(outputDir, ".nojekyll"), "", "utf8");
 const generatedHtml = await readFile(path.join(outputDir, "index.html"), "utf8");
 for (const required of [
   "./assets/",
-  `${reviewerUrl}og.png`,
+  `${publicUrl}og.png`,
 ]) {
   if (!generatedHtml.includes(required)) {
     throw new Error(`Generated GitHub Pages HTML is missing ${required}`);
