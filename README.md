@@ -18,10 +18,15 @@ npm run build
 npm test
 ```
 
-## Reviewer access
+## GitHub Pages release
 
-Before publication, all routes and data files are protected at the Worker
-boundary. Configure these values as encrypted deployment secrets:
+The GitHub Pages deployment is a public static release. It opens the atlas
+directly without a reviewer landing page or browser-side password check.
+
+## Optional Worker access control
+
+For a restricted Worker deployment, all routes and data files can be protected
+at the Worker boundary. Configure these values as encrypted deployment secrets:
 
 - `REVIEWER_PASSWORD`: the shared reviewer password.
 - `REVIEWER_SESSION_SECRET`: a long random value used to sign one-day HttpOnly
@@ -30,7 +35,7 @@ boundary. Configure these values as encrypted deployment secrets:
 Do not commit either value to GitHub or expose them as browser environment
 variables.
 
-## Public release
+## Public Worker release
 
 After manuscript acceptance, set the deployment variable
 `PUBLIC_RELEASE=true` and redeploy. This bypasses the reviewer gate without
